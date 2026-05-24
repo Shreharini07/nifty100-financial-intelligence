@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Company Details - Nifty 100</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f2f5;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #1e3c72;
+        }
+        .back-btn {
+            background: #1e3c72;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .health-score {
+            font-size: 48px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .excellent { color: #28a745; }
+        .good { color: #17a2b8; }
+        .average { color: #ffc107; }
+        .weak { color: #fd7e14; }
+        .poor { color: #dc3545; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #f8f9fa;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-btn">← Back to Companies</a>
+        
+        <div id="content">
+            <div class="loading">Loading company data...</div>
+        </div>
+    </div>
+
+    <script>
+        const companyId = window.location.pathname.split('/')[2];
+        
+        fetch(`/api/companies/${companyId}/`)
+            .then(response => response.json())
+            .then(data => {
+                const content = document.getElementById('content');
+                
+                let scoreClass = '';
+                if (data.health_score.grade === 'EXCELLENT') scoreClass = 'excellent';
+                else if (data.health_score.grade === 'GOOD') scoreClass = 'good';
+                else if (data.health_score.grade === 'AVERAGE') scoreClass = 'average';
+                else if (data.health_score.grade === 'WEAK') scoreClass = 'weak';
+                else if (data.health_score.grade === 'POOR') scoreClass = 'poor';
+                
+                content.innerHTML = `
+                    <div class="card">
+                        <h1>${data.company.name}</h1>
+                        <p><strong>Symbol:</strong> ${data.company.id}</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h2>Health Score</h2>
+                        <div class="health-score ${scoreClass}">
+                            ${data.health_score.score || 'N/A'} <br>
+                            <small>${data.health_score.grade || 'Not Rated'}</small>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h2>Recent Financials (Last 5 Years)</h2>
+                        <table>
+                            <tr>
+                                <th>Year</th>
+                                <th>Sales (₹ Cr)</th>
+                                <th>Net Profit (₹ Cr)</th>
+                                <th>Margin (%)</th>
+                            </tr>
+                            ${data.financials.map(f => `
+                                <tr>
+                                    <td>${f.year || 'N/A'}</td>
+                                    <td>${f.sales ? f.sales.toLocaleString() : 'N/A'}</td>
+                                    <td>${f.net_profit ? f.net_profit.toLocaleString() : 'N/A'}</td>
+                                    <td>${f.margin || 'N/A'}</td>
+                                </tr>
+                            `).join('')}
+                        </table>
+                    </div>
+                `;
+            })
+            .catch(error => {
+                document.getElementById('content').innerHTML = '<div class="card"><p>Error loading company data. Please try again.</p></div>';
+            });
+    </script>
+</body>
+</html>
